@@ -133,6 +133,27 @@ test('move into own child returns MissingError instead of destroying data', t =>
   t.deepEqual(results.map(resultName), ['MissingError'], 'should result in MissingError')
 })
 
+test('move evaluates path after removing from', t => {
+  // RFC 6902 4.4: move is "functionally identical to a 'remove' operation on
+  // the 'from' location, followed immediately by an 'add' operation at the
+  // target location"; removing /items/0 shifts /items/1 to /items/0
+  const doc = {items: ['a', {}, []]}
+  const results = applyPatch(doc, [
+    {op: 'move', from: '/items/0', path: '/items/1/0'},
+  ])
+  t.deepEqual(results, [null])
+  t.deepEqual(doc, {items: [{}, ['a']]})
+})
+
+test('move returns MissingError when path is missing after removing from', t => {
+  const doc = {items: ['a', {}]}
+  const results = applyPatch(doc, [
+    {op: 'move', from: '/items/0', path: '/items/1/b'},
+  ])
+  t.deepEqual(doc, {items: ['a', {}]}, 'should change nothing')
+  t.deepEqual(results.map(resultName), ['MissingError'], 'should result in MissingError')
+})
+
 // JSON strings, numbers, booleans, and null have no members, so a path cannot descend into them
 const memberlessValues = ['chbrown@example.com', 100, true, null]
 
