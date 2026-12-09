@@ -134,9 +134,7 @@ test('move into own child returns MissingError instead of destroying data', t =>
 })
 
 test('move evaluates path after removing from', t => {
-  // RFC 6902 4.4: move is "functionally identical to a 'remove' operation on
-  // the 'from' location, followed immediately by an 'add' operation at the
-  // target location"; removing /items/0 shifts /items/1 to /items/0
+  // removing /items/0 shifts /items/1 to /items/0
   const doc = {items: ['a', {}, []]}
   const results = applyPatch(doc, [
     {op: 'move', from: '/items/0', path: '/items/1/0'},
@@ -145,12 +143,40 @@ test('move evaluates path after removing from', t => {
   t.deepEqual(doc, {items: [{}, ['a']]})
 })
 
+test('move evaluates path after removing from, into a later array', t => {
+  const doc = {items: ['b', true, ['a']]}
+  const results = applyPatch(doc, [
+    {op: 'move', from: '/items/0', path: '/items/1/1'},
+  ])
+  t.deepEqual(results, [null])
+  t.deepEqual(doc, {items: [true, ['a', 'b']]})
+})
+
 test('move returns MissingError when path is missing after removing from', t => {
   const doc = {items: ['a', {}]}
   const results = applyPatch(doc, [
     {op: 'move', from: '/items/0', path: '/items/1/b'},
   ])
   t.deepEqual(doc, {items: ['a', {}]}, 'should change nothing')
+  t.deepEqual(results.map(resultName), ['MissingError'], 'should result in MissingError')
+})
+
+test('move to the old end index of its own array returns MissingError', t => {
+  // after removing /0 the array is shorter, so index 2 is past its end
+  const doc = {a: ['x', 'y']}
+  const results = applyPatch(doc, [
+    {op: 'move', from: '/a/0', path: '/a/2'},
+  ])
+  t.deepEqual(doc, {a: ['x', 'y']}, 'should change nothing')
+  t.deepEqual(results.map(resultName), ['MissingError'], 'should result in MissingError')
+})
+
+test('move from the root pointer "" returns MissingError instead of throwing', t => {
+  const doc = {a: 1}
+  const results = applyPatch(doc, [
+    {op: 'move', from: '', path: ''},
+  ])
+  t.deepEqual(doc, {a: 1}, 'should change nothing')
   t.deepEqual(results.map(resultName), ['MissingError'], 'should result in MissingError')
 })
 
